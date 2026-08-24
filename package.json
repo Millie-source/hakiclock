@@ -1,0 +1,15 @@
+{
+  "name": "hakiclock",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rights are deadlines. HakiClock runs the clock and escalates when it expires.",
+  "scripts": {
+    "dev": "concurrently -n SERVER,CLIENT -c yellow,cyan \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "start": "npm run start --prefix server",
+    "install:all": "npm install --prefix server && npm install --prefix client"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

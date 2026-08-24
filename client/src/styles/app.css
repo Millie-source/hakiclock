@@ -1,0 +1,606 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--surface-page);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+.wall {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 28px 28px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ---------- masthead ---------- */
+
+.masthead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.wordmark {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.wordmark span {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.tagline {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.masthead__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dial {
+  font-size: 13px;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: var(--surface-1);
+}
+.dial strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.live__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.live--on {
+  color: var(--text-secondary);
+}
+.live--on .live__dot {
+  background: var(--status-good);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live--on .live__dot {
+    animation: none;
+  }
+}
+
+.ghost-btn {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-secondary);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.ghost-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--baseline);
+}
+
+/* ---------- stat tiles ---------- */
+
+.kpis {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.tile {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-card);
+}
+
+.tile__label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+.tile__value {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-top: 6px;
+}
+
+/* Exactly one hero figure on the view. */
+.tile--hero .tile__value {
+  font-size: 56px;
+  line-height: 1.05;
+}
+
+.tile__note {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ---------- layout ---------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: 2.1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.grid--thirds {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+@media (max-width: 1080px) {
+  .grid,
+  .grid--thirds {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow-card);
+}
+.panel--tight {
+  padding: 16px;
+}
+
+.panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.panel__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.panel__sub {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* ---------- legend ---------- */
+
+.legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+}
+.legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.legend__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--band);
+}
+.legend__icon {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+.legend__item--ok {
+  --band: var(--status-good);
+}
+.legend__item--warning {
+  --band: var(--status-warning);
+}
+.legend__item--serious {
+  --band: var(--status-serious);
+}
+.legend__item--critical,
+.legend__item--breached {
+  --band: var(--status-critical);
+}
+
+/* ---------- clock cards ---------- */
+
+.clocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.clock {
+  --band: var(--status-good);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--band);
+  border-radius: 8px;
+  padding: 13px 14px;
+  background: var(--surface-sunken);
+}
+.clock--warning {
+  --band: var(--status-warning);
+}
+.clock--serious {
+  --band: var(--status-serious);
+}
+.clock--critical,
+.clock--breached {
+  --band: var(--status-critical);
+}
+
+.clock__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.clock__ref {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.clock__who {
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-top: 1px;
+}
+
+/* Icon + label pairing — the mitigation for status colour never standing alone. */
+.clock__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+.clock__badge span[aria-hidden] {
+  color: var(--band);
+}
+
+/* tabular-nums here is deliberate: the value reflows every second and
+   proportional digits make it jitter. */
+.clock__count {
+  font-size: 31px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  margin-top: 10px;
+  line-height: 1.1;
+}
+.clock--breached .clock__count {
+  color: var(--status-critical);
+}
+
+.clock__countnote {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.meter {
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  /* Unfilled track is a lighter step of the fill's own ramp. */
+  background: color-mix(in oklab, var(--band) 18%, var(--surface-1));
+}
+.meter__fill {
+  height: 100%;
+  background: var(--band);
+  border-radius: 999px;
+  transition: width 0.6s linear;
+}
+.meter--series {
+  --band: var(--series-1);
+  height: 6px;
+  margin: 8px 0 6px;
+}
+
+.clock__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.clock__status {
+  text-align: right;
+}
+
+/* ---------- bars (station board) ---------- */
+
+.bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  /* 2px surface gap between adjacent marks, plus breathing room. */
+  gap: 10px;
+}
+
+.bars__row {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.bars__label {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bars__track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid transparent;
+}
+
+/* Bar: ≤24px thick, square at the baseline, 4px rounded data-end. */
+.bars__fill {
+  height: 14px;
+  background: var(--series-1);
+  border-radius: 0 4px 4px 0;
+  min-width: 3px;
+  transition: width 0.4s ease;
+}
+
+.bars__value {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bars__row:hover .bars__fill {
+  filter: brightness(1.08);
+}
+
+.tooltip {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--surface-1);
+  border: 1px solid var(--baseline);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tooltip strong {
+  color: var(--text-primary);
+}
+
+/* ---------- table view ---------- */
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--gridline);
+}
+.data-table th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.data-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- feed ---------- */
+
+.feed,
+.reports,
+.petitions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.feed__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--gridline);
+  font-size: 12.5px;
+}
+.feed__item:last-child {
+  border-bottom: none;
+}
+.feed__text {
+  color: var(--text-secondary);
+}
+.feed__time {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.chip {
+  font-size: 10.5px;
+  font-weight: 600;
+  border-radius: 5px;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  background: var(--surface-sunken);
+  white-space: nowrap;
+}
+
+/* ---------- petitions ---------- */
+
+.petition {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--gridline);
+}
+.petition:last-child {
+  border-bottom: none;
+}
+.petition__title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.petition__target {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.petition__nums {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+.petition__raw {
+  color: var(--text-muted);
+}
+
+/* ---------- reports ---------- */
+
+.report {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--gridline);
+}
+.report:last-child {
+  border-bottom: none;
+}
+.report__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.report__cat {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.report__time {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.report__meta {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.report__meta code,
+.chaintip code {
+  font-size: 11px;
+  background: var(--surface-sunken);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.chaintip {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--gridline);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* ---------- states & footer ---------- */
+
+.state {
+  min-height: 60vh;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  color: var(--text-secondary);
+  gap: 6px;
+}
+.state--error h1 {
+  font-size: 20px;
+  color: var(--text-primary);
+  margin: 0;
+}
+.state__hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.wallfoot {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-align: center;
+  padding-top: 6px;
+}
