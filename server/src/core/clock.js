@@ -41,7 +41,7 @@ function toISODate(d) {
   return `${y}-${m}-${day}`;
 }
 
-function isCourtDay(d, holidays) {
+function isCourtDay(d, holidays = DEFAULT_HOLIDAYS) {
   const weekday = d.getDay();
   if (weekday === 0 || weekday === 6) return false;
   return !holidays.has(toISODate(d));
@@ -53,7 +53,7 @@ function endOfCourtDay(d) {
   return out;
 }
 
-function nextCourtDay(from, holidays) {
+function nextCourtDay(from, holidays = DEFAULT_HOLIDAYS) {
   const d = new Date(from);
   d.setDate(d.getDate() + 1);
   // Guard the walk so a malformed holiday set can never spin forever.

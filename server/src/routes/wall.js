@@ -1,5 +1,6 @@
 const express = require("express");
 const store = require("../store/memory");
+const at = require("../at/client");
 const { computeDeadline } = require("../core/clock");
 
 const router = express.Router();
@@ -30,4 +31,26 @@ router.get("/deadline", (req, res) => {
   }
 });
 
-module.exports = router;
+/**
+ * What the gateway was asked to send, newest first. This is the escalation
+ * ladder made visible: on a projector it shows the SMS ladder firing in real
+ * time, and against a real key it is the first place to look when a page did
+ * not arrive. Message bodies only — recipients are truncated, since these are
+ * the phone numbers of detainees' families.
+ */
+router.get("/outbox", (_req, res) => {
+  const items = at.recentOutbox(20).map((item) => ({
+    at: item.at,
+    channel: item.channel,
+    tag: item.tag,
+    ok: item.ok,
+    simulated: item.simulated,
+    message: item.message || null,
+    recipients: (Array.isArray(item.to) ? item.to : [item.to])
+      .filter(Boolean)
+      .map((n) => `***${String(n).slice(-3)}`),
+  }));
+  res.json({ live: at.isLive(), items });
+});
+
+module.exports = { router };

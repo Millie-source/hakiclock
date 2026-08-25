@@ -68,8 +68,15 @@ const REACHABLE_TOLERANCE_MS = 45 * 60 * 1000;
 function addClock({
   name,
   stationId,
+  stationName,
+  county,
   hoursSinceArrest,
   deadlineInHours,
+  arrestedAt: arrestedAtInput,
+  obNumber = null,
+  reporter = null,
+  nextOfKin = null,
+  source = "seed",
   status = "awaiting",
   paralegal = null,
   pinned = false,
@@ -77,7 +84,10 @@ function addClock({
   let arrestedAt;
   let synthetic = false;
 
-  if (deadlineInHours !== undefined) {
+  if (arrestedAtInput !== undefined) {
+    // Real intake: the arrest time is a fact reported over USSD, never derived.
+    arrestedAt = new Date(arrestedAtInput);
+  } else if (deadlineInHours !== undefined) {
     const best = arrestTimeForDeadlineIn(deadlineInHours);
     // Outside court hours the reachable deadlines collapse onto 17:00
     // boundaries, so a short target like "40 minutes left" genuinely cannot
@@ -103,8 +113,8 @@ function addClock({
     id: refCode(),
     initials: initials(name),
     stationId,
-    stationName: station(stationId).name,
-    county: station(stationId).county,
+    stationName: stationName || station(stationId).name,
+    county: county || (station(stationId) || {}).county || "Unknown",
     arrestedAt: arrestedAt.toISOString(),
     deadline: deadline.toISOString(),
     rule,
@@ -117,9 +127,62 @@ function addClock({
     pinned,
     status,
     paralegal,
+    obNumber,
+    // Phone numbers for the escalation ladder. They are never included in
+    // wallSnapshot() — the public wall gets initials and a station, nothing
+    // that could identify a detainee's family.
+    reporter,
+    nextOfKin,
+    source,
+    // Short code a paralegal SMSes back to claim the case. Ambiguous
+    // characters are already excluded by refCode's alphabet.
+    acceptCode: refCode("AC").split("-")[1],
+    escalationTier: 0,
+    breachLogged: false,
   };
   state.clocks.push(clock);
   return clock;
+}
+
+/** Look a case up the way a caller does: by the ref code on their SMS receipt. */
+function findClockByRef(ref) {
+  const wanted = String(ref || "").trim().toUpperCase();
+  if (!wanted) return null;
+  const normalized = wanted.startsWith("HK-") ? wanted : `HK-${wanted}`;
+  return state.clocks.find((c) => c.id.toUpperCase() === normalized) || null;
+}
+
+/** Claim a case with the accept code SMSed to the duty paralegal. */
+function acceptClock(code, paralegal) {
+  const wanted = String(code || "").trim().toUpperCase();
+  const clock = state.clocks.find((c) => c.acceptCode === wanted);
+  if (!clock) return null;
+  if (clock.status === "accepted") return { clock, alreadyTaken: true };
+  clock.status = "accepted";
+  clock.paralegal = paralegal;
+  return { clock, alreadyTaken: false };
+}
+
+/** Every case a given phone number is attached to, most recent first. */
+function findClocksByPhone(msisdn) {
+  if (!msisdn) return [];
+  return state.clocks
+    .filter((c) => c.reporter === msisdn || c.nextOfKin === msisdn)
+    .sort((a, b) => new Date(b.arrestedAt) - new Date(a.arrestedAt));
+}
+
+/**
+ * A breach is the whole point of the wall, so it is recorded once and only
+ * once per case — the ladder can fire repeatedly without inflating a station's
+ * count.
+ */
+function recordBreach(clock) {
+  if (clock.breachLogged) return false;
+  clock.breachLogged = true;
+  clock.status = "breached";
+  const current = state.breachesByStation.get(clock.stationId) || 0;
+  state.breachesByStation.set(clock.stationId, current + 1);
+  return true;
 }
 
 function addReport({ category, stationId, daysAgo }) {
@@ -220,12 +283,39 @@ function seed() {
   pushEvent("report", "Anonymous report filed — Nairobi Central");
 }
 
+/**
+ * The public projection of a clock. Written as an allow-list, not a delete
+ * list: the wall is a public URL, and a field added to intake later must not
+ * reach it just because nobody remembered to strip it here. Phone numbers,
+ * OB numbers and accept codes stay server-side.
+ */
+function publicClock(c, now = new Date()) {
+  return {
+    id: c.id,
+    initials: c.initials,
+    stationId: c.stationId,
+    stationName: c.stationName,
+    county: c.county,
+    arrestedAt: c.arrestedAt,
+    deadline: c.deadline,
+    rule: c.rule,
+    rulePlain: c.rulePlain,
+    synthetic: c.synthetic,
+    pinned: c.pinned,
+    status: c.status,
+    paralegal: c.paralegal,
+    source: c.source,
+    escalationTier: c.escalationTier,
+    urgency: urgency(c.deadline, now),
+  };
+}
+
 function wallSnapshot() {
   const now = new Date();
 
-  const clocks = state.clocks
-    .map((c) => ({ ...c, urgency: urgency(c.deadline, now) }))
-    .sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+  const clocks = state.clocks.map((c) => publicClock(c, now)).sort(
+    (a, b) => new Date(a.deadline) - new Date(b.deadline)
+  );
 
   const stations = STATIONS.map((s) => ({
     ...s,
@@ -255,4 +345,17 @@ function wallSnapshot() {
   };
 }
 
-module.exports = { seed, wallSnapshot, addClock, addReport, pushEvent, state, STATIONS };
+module.exports = {
+  seed,
+  wallSnapshot,
+  addClock,
+  addReport,
+  pushEvent,
+  publicClock,
+  findClockByRef,
+  findClocksByPhone,
+  acceptClock,
+  recordBreach,
+  state,
+  STATIONS,
+};
