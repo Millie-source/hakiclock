@@ -29,7 +29,7 @@ countdown, a named escalation ladder, and a public paper trail.
 
 ## How it works
 
-A detainee's cousin dials `*384*4254#` from any phone:
+A detainee's cousin dials `*789*900500#` from any phone:
 
 ```
 CON HakiClock - haki kwa simu yoyote
@@ -109,7 +109,7 @@ The public accountability dashboard.
 
 ### The three channels
 
-- **USSD** (`/api/ussd`) — the full `*384*4254#` menu. Start a clock, check a
+- **USSD** (`/api/ussd`) — the full `*789*900500#` menu. Start a clock, check a
   case by ref, file an anonymous report, request a callback, read your rights,
   sign a petition. Every screen is length-checked against the gateway's ~182
   byte truncation by the test suite, because a screen that is cut off
@@ -163,9 +163,20 @@ gateway, because [`server/src/at/client.js`](server/src/at/client.js) is the
 only module in the codebase that imports the SDK.
 
 1. Copy `server/.env.example` to `server/.env` and fill in `AT_USERNAME`,
-   `AT_API_KEY`, `AT_SHORTCODE` and `AT_VOICE_NUMBER`. Leave `AT_SHORTCODE`
-   empty on sandbox — the gateway rejects a blank sender ID, so we omit the
-   field entirely rather than send one.
+   `AT_API_KEY`, `AT_SHORTCODE`, `AT_VOICE_NUMBER` and `AT_USSD_CODE`. The live
+   deployment runs as the **SafeB** app on `*789*900500#`, dialling out from
+   `+254711082059`. Leave `AT_SHORTCODE` empty until a sender ID is approved —
+   the gateway rejects a blank sender ID, so we omit the field entirely rather
+   than send one.
+
+   Quote `AT_USSD_CODE`. Unquoted, dotenv reads the trailing `#` as the start of
+   a comment and the code silently loses its hash; `core/service.js` puts it
+   back, but the quotes are what keeps `/health` honest.
+
+   Nothing that tells a user what to dial carries its own copy of the code —
+   the six USSD error screens, the SMS receipt and help text, the spoken voice
+   prompt and the wall header all read `AT_USSD_CODE`. Reprovisioning the short
+   code is a one-line change, not a search-and-replace across three channels.
 2. Expose the server (`ngrok http 4000`) and set `PUBLIC_BASE_URL` to that
    HTTPS URL. Africa's Talking dials in to us; a relative path is not something
    it can reach.
@@ -194,6 +205,18 @@ Check what is actually wired up:
 ```bash
 curl -s localhost:4000/health | jq
 ```
+
+`africastalking.live: true` means a key is *present*, not that it works. To
+check the pair actually authenticates before a real case depends on it:
+
+```bash
+curl -s -H "apiKey: $AT_API_KEY" \
+  "https://api.africastalking.com/version1/user?username=$AT_USERNAME"
+```
+
+A 401 here is a credentials problem, not a HakiClock one: the username is the
+**app** username from the AT dashboard, which is not always the display name,
+and keys are invalidated when regenerated.
 
 The mock feed switches **off** automatically once a real key is present, so an
 invented case and a real one can never appear on the same wall by accident. Set

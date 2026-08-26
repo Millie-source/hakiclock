@@ -11,6 +11,7 @@ const { router: voiceRoutes } = require("./routes/voice");
 const store = require("./store/memory");
 const paralegals = require("./store/paralegals");
 const at = require("./at/client");
+const service = require("./core/service");
 const ws = require("./realtime/ws");
 const mockEngine = require("./mock/engine");
 
@@ -44,6 +45,7 @@ function channelStatus() {
       username: at.credentials().username,
       shortcode: at.credentials().from || null,
       voiceNumber: at.credentials().voiceFrom || null,
+      ussdCode: service.ussdCode(),
     },
     roster: { demo: paralegals.isDemoRoster(), size: paralegals.roster().length },
     callbacks: {
@@ -72,6 +74,8 @@ server.listen(PORT, () => {
       ? `  Africa's Talking: LIVE as "${status.africastalking.username}"`
       : "  Africa's Talking: SIMULATED — set AT_API_KEY in server/.env to go live"
   );
+  console.log(`  USSD code: ${status.africastalking.ussdCode}`);
+  console.log(`  Voice number: ${status.africastalking.voiceNumber || "(set AT_VOICE_NUMBER)"}`);
   if (!process.env.PUBLIC_BASE_URL) {
     // AT dials out to us; a relative path is not something it can reach.
     console.log("  PUBLIC_BASE_URL unset — set it to your tunnel URL before mapping callbacks");

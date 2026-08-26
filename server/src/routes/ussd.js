@@ -25,6 +25,7 @@ const cases = require("../services/cases");
 const store = require("../store/memory");
 const messages = require("../core/messages");
 const rights = require("../core/rights");
+const service = require("../core/service");
 const { REPORT_CATEGORIES } = require("../core/categories");
 
 const router = express.Router();
@@ -105,7 +106,7 @@ function handleArrest(input, phoneNumber) {
 
   const station = custom ? null : store.STATIONS[Number(choice) - 1];
   if (!custom && !station) {
-    return end("Chaguo si sahihi. Piga *384*4254# tena.");
+    return end(`Chaguo si sahihi. Piga ${service.ussdCode()} tena.`);
   }
   const stationName = custom ? input[1] : station.name;
   const offset = custom ? 1 : 0;
@@ -114,7 +115,7 @@ function handleArrest(input, phoneNumber) {
   if (input.length === 2 + offset) return arrestTimeMenu();
 
   const arrestChoice = ARREST_CHOICES[input[2 + offset]];
-  if (!arrestChoice) return end("Chaguo si sahihi. Piga *384*4254# tena.");
+  if (!arrestChoice) return end(`Chaguo si sahihi. Piga ${service.ussdCode()} tena.`);
 
   if (input.length === 3 + offset) return con("Andika jina la aliyekamatwa:");
   if (input.length === 4 + offset) return con("Namba ya jamaa wa karibu (0 kuruka):");
@@ -157,11 +158,11 @@ function handleReport(input, phoneNumber) {
     return con(`Ripoti (hatuhifadhi namba yako):\n${numbered(REPORT_CATEGORIES, (c) => c.label)}`);
   }
   const category = REPORT_CATEGORIES[Number(input[0]) - 1];
-  if (!category) return end("Chaguo si sahihi. Piga *384*4254# tena.");
+  if (!category) return end(`Chaguo si sahihi. Piga ${service.ussdCode()} tena.`);
 
   if (input.length === 1) return con(`Kituo:\n${numbered(store.STATIONS, (s) => s.name)}`);
   const station = store.STATIONS[Number(input[1]) - 1];
-  if (!station) return end("Chaguo si sahihi. Piga *384*4254# tena.");
+  if (!station) return end(`Chaguo si sahihi. Piga ${service.ussdCode()} tena.`);
 
   const { report } = cases.fileReport({
     category: category.wall,
@@ -188,7 +189,7 @@ function handleRights(input) {
     return con(`Haki zako:\n${numbered(rights.TOPICS, (t) => t.label)}`);
   }
   const topic = rights.byIndex(input[0]);
-  if (!topic) return end("Chaguo si sahihi. Piga *384*4254# tena.");
+  if (!topic) return end(`Chaguo si sahihi. Piga ${service.ussdCode()} tena.`);
   return end(topic.text);
 }
 
@@ -199,7 +200,7 @@ function handlePetition(input, phoneNumber) {
     return con(`Saini ombi:\n${numbered(petitions, (p) => p.title.slice(0, 38))}`);
   }
   const petition = petitions[Number(input[0]) - 1];
-  if (!petition) return end("Chaguo si sahihi. Piga *384*4254# tena.");
+  if (!petition) return end(`Chaguo si sahihi. Piga ${service.ussdCode()} tena.`);
 
   const result = cases.signPetition({ petitionId: petition.id, msisdn: phoneNumber });
   if (!result.ok && result.reason === "already-signed") {
@@ -236,12 +237,21 @@ function handle({ phoneNumber, text }) {
     case "6":
       return handlePetition(rest, phoneNumber);
     default:
-      return end("Chaguo si sahihi. Piga *384*4254# tena.");
+      return end(`Chaguo si sahihi. Piga ${service.ussdCode()} tena.`);
   }
 }
 
 router.post("/ussd", (req, res) => {
-  const { phoneNumber, text, sessionId } = req.body || {};
+  const { phoneNumber, text, sessionId, serviceCode } = req.body || {};
+  // Never a refusal — see core/service.matchesServiceCode. A session arriving
+  // on an unexpected code still gets the full menu; we only want it in the log,
+  // because the usual cause is AT_USSD_CODE not matching what the dashboard has
+  // mapped to this callback.
+  if (!service.matchesServiceCode(serviceCode)) {
+    console.warn(
+      `[ussd] session ${sessionId} arrived on ${serviceCode}, expected ${service.ussdCode()}`
+    );
+  }
   let response;
   try {
     response = handle({ phoneNumber, text });

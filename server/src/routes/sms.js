@@ -18,6 +18,7 @@ const store = require("../store/memory");
 const at = require("../at/client");
 const paralegals = require("../store/paralegals");
 const messages = require("../core/messages");
+const service = require("../core/service");
 const { REPORT_CATEGORIES } = require("../core/categories");
 const { broadcast } = require("../realtime/ws");
 
@@ -25,7 +26,7 @@ const router = express.Router();
 
 const HELP =
   `HakiClock: STATUS <kumb> kuangalia kesi. ACCEPT <namba> kuchukua kesi. ` +
-  `PIGA tukupigie. Piga *384*4254#. Msaada: ${messages.NLAS}`;
+  `PIGA tukupigie. Piga ${service.ussdCode()}. Msaada: ${messages.NLAS}`;
 
 /**
  * Who is texting us. A paralegal claiming a case should appear on the wall by
@@ -91,7 +92,7 @@ async function handleCommand({ from, text }) {
       // Sent before the opt-out is enforced, so the confirmation gets through.
       return at.sendSMS({
         to: from,
-        message: "HakiClock: Umeondolewa. Hutapokea SMS tena. Piga *384*4254# kurudi.",
+        message: `HakiClock: Umeondolewa. Hutapokea SMS tena. Piga ${service.ussdCode()} kurudi.`,
         tag: "optout",
       });
 

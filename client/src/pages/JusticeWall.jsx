@@ -30,6 +30,9 @@ export default function JusticeWall({ theme, onToggleTheme }) {
   }
 
   const { kpis, clocks, stations, events, petitions, reports, chainTip } = wall;
+  // Served by the API so the wall and the gateway can never disagree about
+  // what the public should dial.
+  const ussdCode = wall.ussdCode || "*789*900500#";
 
   return (
     <div className="wall">
@@ -42,7 +45,7 @@ export default function JusticeWall({ theme, onToggleTheme }) {
         </div>
         <div className="masthead__right">
           <span className="dial">
-            Dial <strong>*384*4254#</strong>
+            Dial <strong>{ussdCode}</strong>
           </span>
           <span className={`live${live ? " live--on" : ""}`}>
             <span className="live__dot" aria-hidden="true" />

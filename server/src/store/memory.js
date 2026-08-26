@@ -4,6 +4,7 @@
 
 const { computeDeadline, urgency } = require("../core/clock");
 const { refCode, chainHash } = require("../core/refcode");
+const service = require("../core/service");
 
 const HOUR = 60 * 60 * 1000;
 
@@ -328,6 +329,10 @@ function wallSnapshot() {
 
   return {
     generatedAt: now.toISOString(),
+    // The wall tells the public what to dial. It reads the code from here
+    // rather than carrying its own copy, so a re-provisioned short code cannot
+    // leave the projector screen advertising a dead number.
+    ussdCode: service.ussdCode(),
     kpis: {
       activeClocks: clocks.filter((c) => c.urgency.band !== "breached").length,
       atRisk: clocks.filter((c) => ["critical", "serious"].includes(c.urgency.band)).length,

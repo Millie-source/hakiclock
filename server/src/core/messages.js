@@ -9,6 +9,8 @@
 // Kiswahili leads on the messages a detainee's family reads under stress;
 // English leads on the ones a paralegal or an officer reads.
 
+const service = require("./service");
+
 const NAIROBI = "Africa/Nairobi";
 
 // A single GSM-7 SMS part is 160 characters. Anything longer is billed and
@@ -48,7 +50,7 @@ const messages = {
     return (
       `HakiClock: Kesi ${clock.id} imeanza. ${clock.initials}, ${clock.stationName}. ` +
       `Sheria inasema afikishwe kortini kabla ya ${formatDeadline(clock.deadline)}. ` +
-      `Piga *384*4254# kuangalia.`
+      `Piga ${service.ussdCode()} kuangalia.`
     );
   },
 

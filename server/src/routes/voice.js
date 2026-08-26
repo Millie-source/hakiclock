@@ -15,6 +15,7 @@ const express = require("express");
 const store = require("../store/memory");
 const paralegals = require("../store/paralegals");
 const messages = require("../core/messages");
+const service = require("../core/service");
 const { broadcast } = require("../realtime/ws");
 
 const router = express.Router();
@@ -75,10 +76,13 @@ const NO_ADVOCATE =
   "Samahani, hakuna msaidizi wa kisheria kwa sasa. Piga simu bila malipo " +
   `namba sifuri nane sifuri sifuri, saba mbili sifuri, nne nne sifuri. Ni ${messages.NLAS}.`;
 
-const RIGHTS_READOUT =
+// The dial code is spelt out digit by digit rather than interpolated as
+// "*789*900500#": this is read aloud to someone who cannot see a screen, and a
+// text-to-speech voice given the punctuation says nothing they could dial.
+const RIGHTS_READOUT = () =>
   "Ukikamatwa una haki ya kujua sababu, kukaa kimya, na kupata wakili. " +
-  "Lazima ufikishwe kortini ndani ya saa ishirini na nne. Piga nyota tatu " +
-  "nane nne nyota nne mbili tano nne almasi kuanzisha saa.";
+  "Lazima ufikishwe kortini ndani ya saa ishirini na nne. Piga " +
+  `${service.spokenUssdCode()} kuanzisha saa.`;
 
 function bridgeOrApologise() {
   const advocate = advocateNumber();
@@ -117,7 +121,7 @@ function handle(params) {
       case "1":
         return bridgeOrApologise();
       case "2":
-        return xml(say(RIGHTS_READOUT));
+        return xml(say(RIGHTS_READOUT()));
       default:
         return xml(getDigits(GREETING));
     }
