@@ -116,6 +116,9 @@ The public accountability dashboard.
   mid-sentence loses the option the caller needed.
 - **SMS** (`/api/sms/incoming`, `/api/sms/delivery`) — the escalation ladder
   outbound, and `ACCEPT`/`STATUS`/`PIGA`/`RIPOTI`/`SAINI`/`STOP` inbound.
+  The inbound half needs a numeric short code that can receive: an
+  alphanumeric sender ID such as `AFTKNG` is send-only, and on one a paralegal's
+  `ACCEPT` never reaches us — see `AT_SHORTCODE` in `server/.env.example`.
   Delivery reports are consumed, not ignored: "the paralegal never replied" and
   "the page never reached their handset" are different failures and only one is
   fixed by escalating faster.
