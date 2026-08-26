@@ -210,16 +210,39 @@ curl -s localhost:4000/health | jq
 ```
 
 `africastalking.live: true` means a key is *present*, not that it works. To
-check the pair actually authenticates before a real case depends on it:
+check the pair actually authenticates before a real case depends on it, read
+the SMS inbox — it is the only check here that neither sends nor dials:
 
 ```bash
 curl -s -H "apiKey: $AT_API_KEY" \
-  "https://api.africastalking.com/version1/user?username=$AT_USERNAME"
+  "https://api.africastalking.com/version1/messaging?username=$AT_USERNAME&lastReceivedId=0"
 ```
 
-A 401 here is a credentials problem, not a HakiClock one: the username is the
-**app** username from the AT dashboard, which is not always the display name,
-and keys are invalidated when regenerated.
+`{"SMSMessageData":{"Messages":[]}}` is a pass.
+
+Do **not** use `/version1/user` for this. Africa's Talking scopes its newer
+`atsk_` keys per service, and a key with SMS and Voice but no application-data
+scope answers that endpoint with 401 while working perfectly for everything
+this project does. It looks exactly like a revoked key and is not one.
+
+Be careful what you reach for instead: `POST /api/ussd` with `text=4` places a
+real outbound call to the number in the request, because that is the menu
+option that does so. Diagnostics against live Voice credentials are not
+read-only.
+
+### Running SMS and Voice on different accounts
+
+`AT_SMS_USERNAME` / `AT_SMS_API_KEY` / `AT_SMS_SHORTCODE` override `AT_*` for
+SMS alone, so SMS can sit on the sandbox app while USSD and Voice stay live.
+Sandbox SMS reaches the AT simulator and never a handset, which is what makes
+it safe to exercise the escalation ladder against invented numbers.
+
+Two behaviours are deliberate. The live sender ID is not inherited — sandbox
+rejects a `from` it does not own. And `AT_SMS_USERNAME` set with no
+`AT_SMS_API_KEY` simulates rather than falling back to the live account: an
+intent to point SMS at a simulator must never be able to become live SMS to a
+detainee's family. `/health` reports `channels.sms` and `channels.voice`
+separately, and `/api/outbox` labels each line with the account it went out on.
 
 The mock feed switches **off** automatically once a real key is present, so an
 invented case and a real one can never appear on the same wall by accident. Set

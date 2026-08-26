@@ -46,6 +46,21 @@ function channelStatus() {
       shortcode: at.credentials().from || null,
       voiceNumber: at.credentials().voiceFrom || null,
       ussdCode: service.ussdCode(),
+      // Reported per channel because they can be on different accounts. During
+      // testing SMS sits on sandbox while USSD and Voice stay live, and the
+      // only honest answer to "is this thing on?" is one per channel.
+      channels: {
+        sms: {
+          live: at.isLive("sms"),
+          account: at.credentials("sms").username,
+          senderId: at.credentials("sms").from || null,
+        },
+        voice: {
+          live: at.isLive("voice"),
+          account: at.credentials("voice").username,
+          from: at.credentials("voice").voiceFrom || null,
+        },
+      },
     },
     roster: { demo: paralegals.isDemoRoster(), size: paralegals.roster().length },
     callbacks: {
@@ -75,7 +90,13 @@ server.listen(PORT, () => {
       : "  Africa's Talking: SIMULATED — set AT_API_KEY in server/.env to go live"
   );
   console.log(`  USSD code: ${status.africastalking.ussdCode}`);
-  console.log(`  Voice number: ${status.africastalking.voiceNumber || "(set AT_VOICE_NUMBER)"}`);
+  const ch = status.africastalking.channels;
+  const describe = (c) => (c.live ? `LIVE on "${c.account}"` : `SIMULATED (account "${c.account}")`);
+  console.log(`  SMS:   ${describe(ch.sms)}${ch.sms.senderId ? ` as ${ch.sms.senderId}` : ""}`);
+  console.log(`  Voice: ${describe(ch.voice)} from ${ch.voice.from || "(set AT_VOICE_NUMBER)"}`);
+  if (ch.sms.account !== ch.voice.account) {
+    console.log("  NOTE: SMS and Voice are on different accounts — check this is deliberate");
+  }
   if (!process.env.PUBLIC_BASE_URL) {
     // AT dials out to us; a relative path is not something it can reach.
     console.log("  PUBLIC_BASE_URL unset — set it to your tunnel URL before mapping callbacks");

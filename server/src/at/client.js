@@ -10,10 +10,52 @@
 
 const { broadcast } = require("../realtime/ws");
 
-let sdk = null;
-let sdkKey = null;
+// One SDK instance per account, because the two channels can be on different
+// ones. Keyed by username *and* key: the SDK picks the sandbox or the live
+// endpoint from the username at construction time, so an instance built for
+// one account can never be reused for the other.
+const clients = new Map();
 
-function credentials() {
+/**
+ * True when SMS is pinned to its own account, whether or not a key is present
+ * yet. Setting AT_SMS_USERNAME alone is enough — see credentials() for why
+ * that matters more than it looks.
+ */
+function smsAccountPinned() {
+  return Boolean(process.env.AT_SMS_USERNAME || process.env.AT_SMS_API_KEY);
+}
+
+/**
+ * Credentials for one channel.
+ *
+ * SMS and Voice do not have to live on the same Africa's Talking account, and
+ * while testing they should not: SMS on the sandbox app, where a wrong message
+ * reaches the simulator instead of a detainee's family and costs nothing,
+ * while Voice stays on the live app because a sandbox account cannot dial a
+ * real handset.
+ *
+ * AT_SMS_* overrides AT_* for SMS alone. With none of it set every channel
+ * shares one account, which is what a real deployment wants.
+ *
+ * The important case is AT_SMS_USERNAME set with no AT_SMS_API_KEY: SMS is
+ * then pinned to an account we hold no key for, so it simulates. It must NOT
+ * quietly fall back to the live account — "we pointed SMS at sandbox" and "we
+ * sent live SMS to real families" are not results anyone should be able to
+ * confuse, and the fallback would pick the second one.
+ */
+function credentials(channel = "default") {
+  if (channel === "sms" && smsAccountPinned()) {
+    return {
+      username: process.env.AT_SMS_USERNAME || "sandbox",
+      apiKey: process.env.AT_SMS_API_KEY || "",
+      // Not inherited from AT_SHORTCODE. A live alphanumeric sender ID is not
+      // registered on the sandbox account, and sandbox rejects a `from` it
+      // does not own — so this defaults to empty and the field is omitted.
+      from: process.env.AT_SMS_SHORTCODE || "",
+      voiceFrom: "",
+    };
+  }
+
   return {
     username: process.env.AT_USERNAME || "sandbox",
     apiKey: process.env.AT_API_KEY || "",
@@ -27,20 +69,26 @@ function credentials() {
   };
 }
 
-/** True once real credentials are present — the switch the whole file turns on. */
-function isLive() {
-  return Boolean(process.env.AT_API_KEY);
+/**
+ * True once real credentials are present for a channel — the switch this file
+ * turns on. With no argument: is *any* channel live, which is what the mock
+ * feed and the boot banner mean by the question.
+ */
+function isLive(channel) {
+  if (channel) return Boolean(credentials(channel).apiKey);
+  return Boolean(credentials("default").apiKey || credentials("sms").apiKey);
 }
 
-function client() {
-  const { username, apiKey } = credentials();
+function client(channel) {
+  const { username, apiKey } = credentials(channel);
   if (!apiKey) return null;
-  // Rebuild if the key changed under us (test suites swap it per case).
-  if (!sdk || sdkKey !== apiKey) {
-    sdk = require("africastalking")({ username, apiKey });
-    sdkKey = apiKey;
+  // Cache per account, and rebuild if the key changed under us (test suites
+  // swap it per case).
+  const cacheKey = `${username}|${apiKey}`;
+  if (!clients.has(cacheKey)) {
+    clients.set(cacheKey, require("africastalking")({ username, apiKey }));
   }
-  return sdk;
+  return clients.get(cacheKey);
 }
 
 // Everything the gateway was asked to do, newest first. Kept in memory so the
@@ -50,7 +98,15 @@ const outbox = [];
 const MAX_OUTBOX = 60;
 
 function record(entry) {
-  const item = { at: new Date().toISOString(), simulated: !isLive(), ...entry };
+  // Per channel, not global: with SMS on sandbox and Voice live, one line of
+  // the outbox is a real phone call and the next reached nobody. The outbox is
+  // read during a demo to tell exactly those two apart.
+  const item = {
+    at: new Date().toISOString(),
+    simulated: !isLive(entry.channel),
+    account: credentials(entry.channel).username,
+    ...entry,
+  };
   outbox.unshift(item);
   outbox.length = Math.min(outbox.length, MAX_OUTBOX);
   broadcast("at_traffic", item);
@@ -79,12 +135,12 @@ async function sendSMS({ to, message, tag = "sms" }) {
     return record({ channel: "sms", tag, ok: false, error: "no valid recipient", message });
   }
 
-  const at = client();
+  const at = client("sms");
   if (!at) {
     return record({ channel: "sms", tag, ok: true, to: recipients, message });
   }
 
-  const { from } = credentials();
+  const { from } = credentials("sms");
   try {
     const payload = { to: recipients, message };
     if (from) payload.from = from;
@@ -105,8 +161,8 @@ async function callUser({ to, tag = "helpline" }) {
     return record({ channel: "voice", tag, ok: false, error: "no valid destination" });
   }
 
-  const at = client();
-  const { voiceFrom } = credentials();
+  const at = client("voice");
+  const { voiceFrom } = credentials("voice");
   if (!at || !voiceFrom) {
     return record({
       channel: "voice",

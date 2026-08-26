@@ -45,6 +45,7 @@ router.get("/outbox", (_req, res) => {
     tag: item.tag,
     ok: item.ok,
     simulated: item.simulated,
+    account: item.account,
     message: item.message || null,
     recipients: (Array.isArray(item.to) ? item.to : [item.to])
       .filter(Boolean)
