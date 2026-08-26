@@ -43,7 +43,8 @@ CON HakiClock - haki kwa simu yoyote
 
 That is the literal response body from `POST /api/ussd`, not a mockup. It is
 136 bytes; the gateway truncates at ~182 and there is a test that fails if any
-screen crosses it.
+screen crosses it. Whichever branch they pick, the session ends with an SMS
+summarising it — the screen disappears the moment the handset closes.
 
 Press `1`, and the escalation ladder starts running:
 
@@ -114,6 +115,11 @@ The public accountability dashboard.
   sign a petition. Every screen is length-checked against the gateway's ~182
   byte truncation by the test suite, because a screen that is cut off
   mid-sentence loses the option the caller needed.
+  Every branch that completes an action also texts the caller a one-part
+  summary of it — the ref code, the deadline, the article number. A USSD screen
+  cannot be scrolled back to, and those are exactly what gets asked for at the
+  counter. The SMS is never awaited: the screen returns first, because the
+  gateway drops a session we keep waiting.
 - **SMS** (`/api/sms/incoming`, `/api/sms/delivery`) — the escalation ladder
   outbound, and `ACCEPT`/`STATUS`/`PIGA`/`RIPOTI`/`SAINI`/`STOP` inbound.
   The inbound half needs a numeric short code that can receive: an

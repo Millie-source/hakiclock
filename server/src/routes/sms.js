@@ -17,6 +17,7 @@ const cases = require("../services/cases");
 const store = require("../store/memory");
 const at = require("../at/client");
 const paralegals = require("../store/paralegals");
+const optout = require("../store/optout");
 const messages = require("../core/messages");
 const service = require("../core/service");
 const { REPORT_CATEGORIES } = require("../core/categories");
@@ -39,8 +40,12 @@ function paralegalName(from) {
   return match ? match.name : `Unlisted ${String(normalized).slice(-4)}`;
 }
 
-/** Numbers that have asked us to stop. Opt-out is honoured before anything else. */
-const optedOut = new Set();
+// Numbers that have asked us to stop. The set lives in store/optout.js rather
+// than here because opt-out belongs to the number, not to the channel that
+// recorded it — USSD sends its own end-of-session recap and has to honour the
+// same list. Re-exported below so nothing that imported it from this module
+// breaks.
+const optedOut = optout.set;
 
 function parse(text) {
   const clean = String(text || "").trim();
@@ -49,7 +54,7 @@ function parse(text) {
 }
 
 async function reply(to, message, tag) {
-  if (optedOut.has(at.normalizeMsisdn(to))) return null;
+  if (optout.has(to)) return null;
   return at.sendSMS({ to, message, tag });
 }
 
@@ -88,7 +93,7 @@ async function handleCommand({ from, text }) {
   switch (command) {
     case "STOP":
     case "ACHA":
-      optedOut.add(at.normalizeMsisdn(from));
+      optout.add(from);
       // Sent before the opt-out is enforced, so the confirmation gets through.
       return at.sendSMS({
         to: from,

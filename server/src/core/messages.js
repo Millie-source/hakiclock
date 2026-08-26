@@ -159,6 +159,28 @@ const messages = {
   callbackQueued() {
     return `HakiClock: Tunakupigia sasa hivi. Usilipe chochote - simu ni yetu.`;
   },
+
+  /**
+   * The "haki zako" screen, texted so it survives the session.
+   *
+   * A USSD screen is gone the moment the user presses OK — which is exactly
+   * when they walk up to the counter and need to quote the article. Sent
+   * verbatim, prefix included, because each topic in core/rights.js is already
+   * written to one screen and the prefix keeps it inside one 160-char SMS part.
+   */
+  rightsCopy(topic) {
+    return `HakiClock: ${topic.text}`;
+  },
+
+  /**
+   * Sent when someone looks their case up from the USSD menu. Deliberately the
+   * same sentence caseStatus() puts on the screen and answers a STATUS text
+   * with: three renderings of one fact would drift, and this one has to be
+   * quotable at a counter.
+   */
+  caseStatusRecap(clock, now = new Date()) {
+    return `${messages.caseStatus(clock, now)} Piga ${service.ussdCode()}.`;
+  },
 };
 
 module.exports = { ...messages, formatDeadline, hoursLeft, smsParts, HELPLINES, NLAS, IPOA, SMS_PART };

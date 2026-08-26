@@ -8,6 +8,9 @@ const ussd = require("../src/routes/ussd");
 const store = require("../src/store/memory");
 const ladder = require("../src/escalation/ladder");
 const rights = require("../src/core/rights");
+const at = require("../src/at/client");
+const optout = require("../src/store/optout");
+const messages = require("../src/core/messages");
 const { REPORT_CATEGORIES } = require("../src/core/categories");
 
 const PHONE = "+254712345678";
@@ -16,9 +19,15 @@ function screen(text) {
   return ussd.handle({ phoneNumber: PHONE, text });
 }
 
+function sent(tagPrefix) {
+  return at.outbox.filter((o) => String(o.tag).startsWith(tagPrefix));
+}
+
 test.beforeEach(() => {
   store.seed();
   ladder.stopAll();
+  at.outbox.length = 0;
+  optout.clear();
 });
 
 test.after(() => ladder.stopAll());
@@ -121,4 +130,88 @@ test("one number can only sign a petition once", () => {
   assert.match(first, /Asante/);
   const second = screen("6*1");
   assert.match(second, /Umeshasaini/);
+});
+
+// Every branch that completes an action leaves the caller a written record of
+// it. A USSD screen cannot be scrolled back to, and the ref code, the deadline
+// and the article number are exactly what gets asked for at the counter.
+
+test("every completed branch leaves an SMS behind", async () => {
+  const ref = screen("1*1*145/25*1*Grace Wanjiru*0733000111").match(/HK-[A-Z0-9]+/)[0];
+
+  const branches = [
+    // Branch 1's recap is the ladder's confirm rung, fired here directly
+    // rather than waited on for five seconds.
+    { path: null, tag: "confirm:", run: () => ladder.steps.stepConfirm(store.findClockByRef(ref)) },
+    { path: `2*${ref}`, tag: "ussd-status:" },
+    { path: "3*1*1", tag: "receipt:" },
+    { path: "4", tag: "callback-sms" },
+    { path: "5*1", tag: "ussd-rights:" },
+    // Petition 2, not 1: the duplicate-signature test above already signed 1
+    // from this number, and services/cases.js holds its blinded signature keys
+    // for the life of the process rather than in the store that seed() resets.
+    { path: "6*2", tag: "petition:" },
+  ];
+
+  for (const branch of branches) {
+    at.outbox.length = 0;
+    if (branch.run) await branch.run();
+    else screen(branch.path);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(
+      sent(branch.tag).length,
+      1,
+      `"${branch.path || branch.tag}" completed without texting the caller`
+    );
+  }
+});
+
+test("the recap goes to the dialler and summarises what they just did", async () => {
+  const ref = screen("1*1*145/25*1*Grace Wanjiru*0").match(/HK-[A-Z0-9]+/)[0];
+  at.outbox.length = 0;
+
+  screen(`2*${ref}`);
+  await new Promise((resolve) => setImmediate(resolve));
+
+  const [recap] = sent("ussd-status:");
+  assert.deepEqual(recap.to, [PHONE], "the recap goes to the number that dialled");
+  assert.match(recap.message, new RegExp(ref), "it carries the ref code off the screen");
+  assert.match(recap.message, /Kayole/);
+  assert.equal(messages.smsParts(recap.message), 1, "a recap must not split into two parts");
+});
+
+test("a rights recap texts the same words the screen showed", async () => {
+  for (const [i, topic] of rights.TOPICS.entries()) {
+    at.outbox.length = 0;
+    const shown = screen(`5*${i + 1}`);
+    await new Promise((resolve) => setImmediate(resolve));
+
+    const [recap] = sent(`ussd-rights:${topic.key}`);
+    assert.ok(recap, `no recap for "${topic.label}"`);
+    assert.ok(shown.includes(topic.text), "the screen and the SMS must not drift apart");
+    assert.ok(recap.message.includes(topic.text));
+    assert.equal(
+      messages.smsParts(recap.message),
+      1,
+      `"${topic.label}" costs ${messages.smsParts(recap.message)} SMS parts`
+    );
+  }
+});
+
+test("a lookup that finds nothing does not text anything", async () => {
+  screen("2*HK-NOPE");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(at.outbox.length, 0, "a mistyped ref gets retried, and would be billed each time");
+});
+
+test("dialling the menu does not re-subscribe a number that texted STOP", async () => {
+  const ref = screen("1*1*145/25*1*Grace Wanjiru*0").match(/HK-[A-Z0-9]+/)[0];
+  optout.add(PHONE);
+  at.outbox.length = 0;
+
+  screen(`2*${ref}`);
+  screen("5*1");
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(at.outbox.length, 0, "STOP is a property of the number, not of the SMS channel");
 });

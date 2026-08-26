@@ -23,6 +23,8 @@ const express = require("express");
 
 const cases = require("../services/cases");
 const store = require("../store/memory");
+const at = require("../at/client");
+const optout = require("../store/optout");
 const messages = require("../core/messages");
 const rights = require("../core/rights");
 const service = require("../core/service");
@@ -38,6 +40,39 @@ function con(text) {
 
 function end(text) {
   return `END ${text}`;
+}
+
+/**
+ * End the session AND leave the user something they still have afterwards.
+ *
+ * A USSD screen is gone the second the handset closes the session: the ref
+ * code, the deadline and the article number are all on a screen the user
+ * cannot scroll back to, and they are standing at a counter where they need to
+ * quote exactly those. So every branch that completes an action also texts a
+ * short summary of it.
+ *
+ * Three rules hold this together:
+ *
+ * 1. Never awaited. The gateway kills the session if we are slow, so the
+ *    screen is returned synchronously and the send continues in the
+ *    background — the same reason services/cases.js hands back a ref code
+ *    without waiting on the gateway.
+ * 2. Never sent twice. Branches 1, 3, 4 and 6 already produce an SMS deeper
+ *    down (the escalation ladder's confirm rung, the report receipt, the
+ *    callback confirmation, the signature receipt), so this is only wired to
+ *    the two that used to end with a screen and nothing else.
+ * 3. STOP is honoured. Dialling a menu must not re-subscribe a number that
+ *    asked us to stop texting — see store/optout.js.
+ */
+function endWithRecap(screen, { to, message, tag }) {
+  if (to && message && !optout.has(to)) {
+    at.sendSMS({ to, message, tag }).catch((err) =>
+      // sendSMS already swallows gateway errors; this catches the unexpected
+      // ones so a background rejection cannot take the process down.
+      console.error(`[ussd] recap ${tag} failed:`, err.message)
+    );
+  }
+  return end(screen);
 }
 
 function numbered(items, render) {
@@ -145,11 +180,17 @@ function slug(name) {
 }
 
 /** Branch 2 — check a case by its ref code. */
-function handleMyCase(input) {
+function handleMyCase(input, phoneNumber) {
   if (input.length === 0) return con("Weka namba ya kesi (mf. HK-4821):");
   const clock = cases.lookupCase(input[0]);
+  // A miss gets no SMS. There is nothing to summarise, and a mistyped ref is
+  // the one input a person is likely to repeat several times in a row.
   if (!clock) return end("Hatujapata kesi hiyo. Angalia namba kwenye SMS yako.");
-  return end(messages.caseStatus(clock));
+  return endWithRecap(messages.caseStatus(clock), {
+    to: phoneNumber,
+    message: messages.caseStatusRecap(clock),
+    tag: `ussd-status:${clock.id}`,
+  });
 }
 
 /** Branch 3 — anonymous report. No phone number is stored, at any step. */
@@ -184,13 +225,17 @@ function handleCallback(phoneNumber) {
 }
 
 /** Branch 5 — know your rights. */
-function handleRights(input) {
+function handleRights(input, phoneNumber) {
   if (input.length === 0) {
     return con(`Haki zako:\n${numbered(rights.TOPICS, (t) => t.label)}`);
   }
   const topic = rights.byIndex(input[0]);
   if (!topic) return end(`Chaguo si sahihi. Piga ${service.ussdCode()} tena.`);
-  return end(topic.text);
+  return endWithRecap(topic.text, {
+    to: phoneNumber,
+    message: messages.rightsCopy(topic),
+    tag: `ussd-rights:${topic.key}`,
+  });
 }
 
 /** Branch 6 — sign a petition. */
@@ -227,13 +272,13 @@ function handle({ phoneNumber, text }) {
     case "1":
       return handleArrest(rest, phoneNumber);
     case "2":
-      return handleMyCase(rest);
+      return handleMyCase(rest, phoneNumber);
     case "3":
       return handleReport(rest, phoneNumber);
     case "4":
       return handleCallback(phoneNumber);
     case "5":
-      return handleRights(rest);
+      return handleRights(rest, phoneNumber);
     case "6":
       return handlePetition(rest, phoneNumber);
     default:
