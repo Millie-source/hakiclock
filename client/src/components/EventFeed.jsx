@@ -5,6 +5,10 @@ const KIND_LABEL = {
   accepted: "Accepted",
   report: "Report",
   petition: "Petition",
+  sms: "SMS",
+  voice: "Voice",
+  escalation: "Escalation",
+  breach: "Breach",
 };
 
 export default function EventFeed({ events, now }) {
