@@ -31,8 +31,12 @@ export default function JusticeWall({ theme, onToggleTheme }) {
 
   const { kpis, clocks, stations, events, petitions, reports, chainTip } = wall;
   // Served by the API so the wall and the gateway can never disagree about
-  // what the public should dial.
+  // what the public should dial. The fallbacks are the live SafeB code and
+  // voice number, so a wall that loses the field still sends people somewhere
+  // that answers.
   const ussdCode = wall.ussdCode || "*789*900500#";
+  const helpline = wall.helpline || "+254711082059";
+  const helplineDisplay = wall.helplineDisplay || helpline;
 
   return (
     <div className="wall">
@@ -44,9 +48,7 @@ export default function JusticeWall({ theme, onToggleTheme }) {
           <p className="tagline">Rights are deadlines. We run the clock.</p>
         </div>
         <div className="masthead__right">
-          <span className="dial">
-            Dial <strong>{ussdCode}</strong>
-          </span>
+          <ContactPills ussdCode={ussdCode} helpline={helpline} helplineDisplay={helplineDisplay} />
           <span className={`live${live ? " live--on" : ""}`}>
             <span className="live__dot" aria-hidden="true" />
             {live ? "Live" : "Reconnecting"}
@@ -101,8 +103,31 @@ export default function JusticeWall({ theme, onToggleTheme }) {
       </div>
 
       <footer className="wallfoot">
-        Names are reduced to initials on the public wall. Demo data — no real detainee information is shown.
+        <p className="wallfoot__dial">
+          Dial <strong>{ussdCode}</strong> from any phone, or call{" "}
+          <a href={`tel:${helpline}`}>{helplineDisplay}</a>. No airtime? Choose option 4 and we call you back.
+        </p>
+        <p>Names are reduced to initials on the public wall. Demo data — no real detainee information is shown.</p>
       </footer>
+    </div>
+  );
+}
+
+/**
+ * What to dial, and what to call. Both are `tel:` links because the wall is
+ * read on a handset as often as it is projected — the USSD hash is
+ * percent-encoded, since a bare "#" in an href is a fragment and the dialler
+ * would receive a code that does not dial.
+ */
+function ContactPills({ ussdCode, helpline, helplineDisplay }) {
+  return (
+    <div className="contact">
+      <a className="dial" href={`tel:${encodeURIComponent(ussdCode)}`}>
+        Dial <strong>{ussdCode}</strong>
+      </a>
+      <a className="dial dial--call" href={`tel:${helpline}`}>
+        <span aria-hidden="true">☎</span> Call <strong>{helplineDisplay}</strong>
+      </a>
     </div>
   );
 }

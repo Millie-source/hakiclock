@@ -333,6 +333,11 @@ function wallSnapshot() {
     // rather than carrying its own copy, so a re-provisioned short code cannot
     // leave the projector screen advertising a dead number.
     ussdCode: service.ussdCode(),
+    // Same reason as the code above: a caller with no airtime is told to call
+    // this number, so the wall must be showing the line the gateway actually
+    // dials from rather than a number typed into the markup a deployment ago.
+    helpline: service.helplineNumber(),
+    helplineDisplay: service.formatHelpline(),
     kpis: {
       activeClocks: clocks.filter((c) => c.urgency.band !== "breached").length,
       atRisk: clocks.filter((c) => ["critical", "serious"].includes(c.urgency.band)).length,

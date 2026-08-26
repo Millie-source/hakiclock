@@ -59,6 +59,36 @@ function spokenUssdCode(code = ussdCode()) {
     .join(" ");
 }
 
+// The live SafeB voice number: the line the reverse-dial helpline calls FROM,
+// and therefore the number that shows up on a caller's handset and the one
+// they can call back. Same reasoning as the dial code — it is provisioned per
+// account, so the wall reads it from the environment rather than carrying its
+// own copy that would outlive the number.
+const DEFAULT_HELPLINE = "+254711082059";
+
+/**
+ * The helpline in E.164, as a handset should dial it.
+ *
+ * Normalised rather than trusted: AT_VOICE_NUMBER gets typed as 0711082059 or
+ * 254711082059 as often as it gets typed with the plus, and a wall that prints
+ * a local-format number is a wall that does not dial from outside Kenya — or,
+ * on some handsets, at all through a tel: link.
+ */
+function helplineNumber() {
+  const raw = String(process.env.AT_VOICE_NUMBER || DEFAULT_HELPLINE).trim();
+  const digits = raw.replace(/[^\d]/g, "");
+  if (!digits) return DEFAULT_HELPLINE;
+  if (raw.startsWith("+")) return `+${digits}`;
+  if (digits.startsWith("0")) return `+254${digits.slice(1)}`;
+  return `+${digits}`;
+}
+
+/** "+254711082059" -> "+254 711 082 059", for a projector screen read at distance. */
+function formatHelpline(number = helplineNumber()) {
+  const m = /^\+254(7|1)(\d{2})(\d{3})(\d{3})$/.exec(number);
+  return m ? `+254 ${m[1]}${m[2]} ${m[3]} ${m[4]}` : number;
+}
+
 /**
  * The gateway tells us which code the session came in on. A mismatch means
  * traffic from a code we did not think we owned — worth a log line, never a
@@ -71,4 +101,13 @@ function matchesServiceCode(incoming) {
   return strip(incoming) === strip(ussdCode());
 }
 
-module.exports = { appName, ussdCode, spokenUssdCode, matchesServiceCode, DEFAULT_USSD_CODE };
+module.exports = {
+  appName,
+  ussdCode,
+  spokenUssdCode,
+  matchesServiceCode,
+  helplineNumber,
+  formatHelpline,
+  DEFAULT_USSD_CODE,
+  DEFAULT_HELPLINE,
+};

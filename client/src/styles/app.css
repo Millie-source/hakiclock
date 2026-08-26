@@ -52,17 +52,47 @@ body {
   flex-wrap: wrap;
 }
 
+/* The two ways in: the code to dial, and the number to call. Both are links —
+ * the wall is opened on a handset as often as it is projected. */
+.contact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .dial {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 13px;
   color: var(--text-secondary);
+  text-decoration: none;
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 6px 12px;
   background: var(--surface-1);
 }
+.dial:hover {
+  border-color: var(--baseline);
+}
+.dial:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+}
 .dial strong {
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* The reverse-dial line reads as the secondary route, not a second short code. */
+.dial--call {
+  border-color: var(--series-1);
+  background: var(--series-1-wash);
+}
+.dial--call strong {
+  color: var(--series-1);
 }
 
 .live {
@@ -603,4 +633,20 @@ body {
   color: var(--text-muted);
   text-align: center;
   padding-top: 6px;
+}
+.wallfoot p {
+  margin: 0 0 4px;
+}
+.wallfoot__dial {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.wallfoot__dial strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.wallfoot__dial a {
+  color: var(--series-1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
