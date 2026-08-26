@@ -1,82 +1,107 @@
 /* Design tokens.
- *
- * Light and dark are both *selected* — the dark column is its own set of steps
- * chosen against the dark surface, not an automatic inversion. Status colours
- * are fixed across both modes and are always shipped with an icon + label, so
- * colour never carries meaning on its own.
+ * Premium aesthetic with glassmorphism, dynamic gradients, and modern typography.
  */
 
 :root {
   color-scheme: light;
 
-  --surface-1: #fcfcfb;
-  --surface-page: #f9f9f7;
-  --surface-sunken: #f2f1ed;
+  /* Typography */
+  --font-sans: 'Inter', system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: 'Outfit', system-ui, sans-serif;
+  
+  /* Surfaces - Using slight transparency for glassmorphism */
+  --surface-1: rgba(255, 255, 255, 0.75);
+  --surface-page: #f8fafc;
+  --surface-sunken: rgba(241, 245, 249, 0.8);
+  --surface-blur: blur(24px);
+  --surface-gradient: radial-gradient(circle at top left, #ffffff 0%, #f1f5f9 100%);
+  
+  /* Text */
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
 
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #898781;
+  /* Lines */
+  --gridline: rgba(15, 23, 42, 0.06);
+  --baseline: rgba(15, 23, 42, 0.12);
+  --border: rgba(255, 255, 255, 0.6); 
 
-  --gridline: #e1e0d9;
-  --baseline: #c3c2b7;
-  --border: rgba(11, 11, 11, 0.1);
+  /* Categorical */
+  --series-1: #2563eb;
+  --series-1-wash: rgba(37, 99, 235, 0.1);
 
-  /* Categorical slot 1 — the station board is a single series, so one hue. */
-  --series-1: #2a78d6;
-  --series-1-wash: rgba(42, 120, 214, 0.1);
+  /* Status palette - Enhanced vibrancy */
+  --status-good: #10b981;
+  --status-warning: #f59e0b;
+  --status-serious: #f97316;
+  --status-critical: #ef4444;
 
-  /* Status palette — fixed, never themed, never reused as a series colour. */
-  --status-good: #0ca30c;
-  --status-warning: #fab219;
-  --status-serious: #ec835a;
-  --status-critical: #d03b3b;
+  /* Glow effects */
+  --glow-good: rgba(16, 185, 129, 0.4);
+  --glow-warning: rgba(245, 158, 11, 0.4);
+  --glow-serious: rgba(249, 115, 22, 0.4);
+  --glow-critical: rgba(239, 68, 68, 0.4);
+  --glow-brand: rgba(37, 99, 235, 0.25);
 
-  --shadow-card: 0 1px 2px rgba(11, 11, 11, 0.04);
+  /* Elevation */
+  --shadow-card: 0 4px 24px -4px rgba(15, 23, 42, 0.05), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+  --shadow-hover: 0 12px 32px -4px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.05), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+  
+  /* Shapes */
+  --radius: 20px;
+  --radius-sm: 12px;
 
-  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --radius: 10px;
+  /* Animation */
+  --transition-spring: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+  --transition-smooth: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
 
-    --surface-1: #1a1a19;
-    --surface-page: #0d0d0d;
-    --surface-sunken: #131312;
+    --surface-1: rgba(15, 23, 42, 0.5);
+    --surface-page: #020617;
+    --surface-sunken: rgba(2, 6, 23, 0.7);
+    --surface-gradient: radial-gradient(circle at top right, #0f172a 0%, #020617 100%);
 
-    --text-primary: #ffffff;
-    --text-secondary: #c3c2b7;
-    --text-muted: #898781;
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
 
-    --gridline: #2c2c2a;
-    --baseline: #383835;
-    --border: rgba(255, 255, 255, 0.1);
+    --gridline: rgba(255, 255, 255, 0.06);
+    --baseline: rgba(255, 255, 255, 0.12);
+    --border: rgba(255, 255, 255, 0.05);
 
-    --series-1: #3987e5;
-    --series-1-wash: rgba(57, 135, 229, 0.14);
-
-    --shadow-card: none;
+    --series-1: #3b82f6;
+    --series-1-wash: rgba(59, 130, 246, 0.15);
+    
+    --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+    --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+    --glow-brand: rgba(59, 130, 246, 0.3);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --surface-1: #1a1a19;
-  --surface-page: #0d0d0d;
-  --surface-sunken: #131312;
+  --surface-1: rgba(15, 23, 42, 0.5);
+  --surface-page: #020617;
+  --surface-sunken: rgba(2, 6, 23, 0.7);
+  --surface-gradient: radial-gradient(circle at top right, #0f172a 0%, #020617 100%);
 
-  --text-primary: #ffffff;
-  --text-secondary: #c3c2b7;
-  --text-muted: #898781;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
 
-  --gridline: #2c2c2a;
-  --baseline: #383835;
-  --border: rgba(255, 255, 255, 0.1);
+  --gridline: rgba(255, 255, 255, 0.06);
+  --baseline: rgba(255, 255, 255, 0.12);
+  --border: rgba(255, 255, 255, 0.05);
 
-  --series-1: #3987e5;
-  --series-1-wash: rgba(57, 135, 229, 0.14);
+  --series-1: #3b82f6;
+  --series-1-wash: rgba(59, 130, 246, 0.15);
 
-  --shadow-card: none;
+  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+  --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+  --glow-brand: rgba(59, 130, 246, 0.3);
 }
